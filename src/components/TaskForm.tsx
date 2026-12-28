@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, Briefcase, Check, Gamepad2, Leaf, ListChecks, Palette, Swords, Tag, Trash2, User, X } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { DIFFICULTIES, TASK_TAGS, type CategoryId, type Difficulty, type Task, type TaskTag } from '@/types';
+import { ArrowRight, Bell, Check, Clock3, ListChecks, Palette, Repeat2, SlidersHorizontal, Swords, Tag, Timer, Trash2 } from 'lucide-react';
+import { CATEGORIES, DIFFICULTIES, TASK_TAGS, type CategoryId, type Difficulty, type Task, type TaskTag } from '@/types';
 
 interface Props {
   open: boolean;
@@ -15,12 +14,10 @@ interface Props {
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 const DEFAULT_TASK_COLOR = '#4caf50';
 const TASK_COLORS = ['#4caf50', '#607d8b', '#2196f3', '#f44336', '#3f51b5', '#ff9800', '#e91e63', '#009688', '#ff5722', '#9c27b0', '#795548', '#cddc39'];
-const TAG_ICONS: Record<TaskTag, LucideIcon> = { learning: BookOpen, wellness: Leaf, personal: User, work: Briefcase, fun: Gamepad2, chores: ListChecks };
-
 export default function TaskForm({ open, editing, defaultDate, onClose, onSave, onDelete }: Props) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(defaultDate);
-  const [startTime, setStartTime] = useState('08:00');
+  const [startTime, setStartTime] = useState('');
   const [duration, setDuration] = useState(60);
   const [category, setCategory] = useState<CategoryId>('trabalho');
   const [difficulty, setDifficulty] = useState<Difficulty>('facil');
@@ -29,6 +26,7 @@ export default function TaskForm({ open, editing, defaultDate, onClose, onSave, 
   const [color, setColor] = useState(DEFAULT_TASK_COLOR);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [tagDraft, setTagDraft] = useState<TaskTag[]>([]);
   const [colorDraft, setColorDraft] = useState(DEFAULT_TASK_COLOR);
 
@@ -57,7 +55,17 @@ export default function TaskForm({ open, editing, defaultDate, onClose, onSave, 
     }
     setTagsOpen(false);
     setColorOpen(false);
+    setCategoryOpen(false);
   }, [open, editing, defaultDate]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
   const canSave = title.trim().length > 0;
@@ -72,42 +80,79 @@ export default function TaskForm({ open, editing, defaultDate, onClose, onSave, 
     setTagDraft(tags);
     setTagsOpen(true);
     setColorOpen(false);
+    setCategoryOpen(false);
   };
 
   const openColorPicker = () => {
     setColorDraft(color);
     setColorOpen(true);
     setTagsOpen(false);
+    setCategoryOpen(false);
   };
 
-  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center">
-    <div className="absolute inset-0" onClick={onClose} />
-    <div className="relative max-h-[82dvh] w-full overflow-y-auto rounded-t-[24px] bg-white material-shadow animate-slide-up dark:bg-zinc-900 sm:max-w-md sm:rounded-lg">
-      <header className="flex items-center gap-2 border-b border-zinc-100 px-4 py-4 dark:border-zinc-800">
-        <button onClick={onClose} className="p-1 text-zinc-400" aria-label="Fechar"><X size={22} /></button>
-        <input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') submit(); }} placeholder="e.g. Go for a run" aria-label="Nome da tarefa" className="min-w-0 flex-1 bg-transparent text-[22px] text-zinc-800 outline-none placeholder:text-zinc-400 dark:text-white" />
-        <button onClick={submit} disabled={!canSave} className="p-1 text-zinc-400 transition-colors hover:text-[#2196f3] disabled:opacity-40" aria-label="Salvar tarefa"><ArrowRight size={32} /></button>
-      </header>
+  const openCategoryPicker = () => {
+    setCategoryOpen(true);
+    setTagsOpen(false);
+    setColorOpen(false);
+  };
 
-      <div className="space-y-5 p-4">
-        <div className="grid grid-cols-2 gap-4"><label className="block"><span className="mb-1 block text-sm text-zinc-600 dark:text-zinc-300">Data</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-full border-b-2 border-zinc-300 bg-transparent py-2 text-zinc-900 outline-none focus:border-[#2196f3] dark:border-zinc-600 dark:text-white" /></label><label className="block"><span className="mb-1 block text-sm text-zinc-600 dark:text-zinc-300">Começa às (opcional)</span><input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className="w-full border-b-2 border-zinc-300 bg-transparent py-2 text-zinc-900 outline-none focus:border-[#2196f3] dark:border-zinc-600 dark:text-white" /></label></div>
+  const cycleDuration = () => {
+    const currentIndex = DURATIONS.indexOf(duration);
+    setDuration(DURATIONS[(currentIndex + 1) % DURATIONS.length]);
+  };
 
-        <div><p className="mb-2 text-sm text-zinc-600 dark:text-zinc-300">Duração</p><div className="grid grid-cols-4 gap-2">{DURATIONS.map((item) => <button key={item} type="button" onClick={() => setDuration(item)} className={`border py-2 text-sm ${duration === item ? 'border-[#2196f3] bg-[#2196f3] text-white' : 'border-zinc-300 text-zinc-600 dark:border-zinc-600 dark:text-zinc-300'}`}>{item < 60 ? `${item} min` : `${item / 60}h${item % 60 ? item % 60 : ''}`}</button>)}</div></div>
-
-        <div className="grid grid-cols-[1fr_1fr_56px] gap-3">
-          <button type="button" onClick={() => setDailyChallenge((current) => !current)} className={`flex min-w-0 items-center gap-2 rounded-md border px-3 py-3 text-left ${dailyChallenge ? 'border-[#ff1744] bg-rose-50 text-[#ff1744] dark:bg-rose-950/30' : 'border-zinc-200 text-zinc-500 dark:border-zinc-700'}`}><Swords size={22} className="shrink-0" /><span className="truncate text-sm">Challenge</span></button>
-          <button type="button" onClick={openTagPicker} className="flex min-w-0 items-center gap-2 rounded-md border border-zinc-200 px-3 py-3 text-left dark:border-zinc-700"><Tag size={22} className="shrink-0 text-zinc-500" /><span className="min-w-0 truncate text-sm text-zinc-800 dark:text-zinc-100">{selectedTagLabels.length ? selectedTagLabels.join(', ') : 'Tags'}</span></button>
-          <button type="button" onClick={openColorPicker} className="flex items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-700" aria-label="Escolher cor"><span className="h-8 w-8 rounded-full" style={{ backgroundColor: color }}><Palette size={16} className="m-auto translate-y-1.5 text-white/80" /></span></button>
+  return <div className="fixed inset-0 z-50 bg-black/30" onClick={onClose}>
+    <section className="fixed inset-x-0 bottom-[60px] z-[60] h-[20.6dvh] bg-[#FAFAFA] text-zinc-800 animate-slide-up" onClick={(event) => event.stopPropagation()} aria-label="Criar tarefa">
+      <div className="grid h-full grid-rows-[1fr_1fr_1.35fr] gap-1 px-3 py-2">
+        <div className="flex min-h-0 items-center gap-2">
+          <input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') submit(); }} placeholder="e.g. Go for a run" aria-label="Nome da tarefa" className="min-w-0 flex-1 bg-transparent text-[20px] leading-none outline-none placeholder:text-zinc-400 caret-[#2196f3] sm:text-[22px]" />
+          {editing && onDelete && <button type="button" onClick={() => onDelete(editing.id)} className="flex h-10 w-10 shrink-0 items-center justify-center text-zinc-400 transition-colors hover:text-[#ff1744] active:scale-95" aria-label="Excluir tarefa"><Trash2 size={21} /></button>}
+          <button type="button" onClick={submit} disabled={!canSave} className="flex h-10 w-10 shrink-0 items-center justify-center text-zinc-400 transition-colors hover:text-[#2196f3] active:scale-95 disabled:opacity-40" aria-label="Salvar tarefa"><ArrowRight size={34} strokeWidth={2.2} /></button>
         </div>
 
-        <div><p className="mb-2 text-sm text-zinc-600 dark:text-zinc-300">Dificuldade</p><div className="flex gap-2">{DIFFICULTIES.map((item) => <button key={item.id} type="button" onClick={() => setDifficulty(item.id)} className={`flex-1 border py-2 text-sm ${difficulty === item.id ? 'border-[#ff1744] bg-[#ff1744] text-white' : 'border-zinc-300 text-zinc-600 dark:border-zinc-600 dark:text-zinc-300'}`}>{item.label}</button>)}</div></div>
+        <div className="flex min-h-0 items-center gap-2 text-zinc-500">
+          <button type="button" onClick={() => setDailyChallenge((current) => !current)} className={`flex min-w-0 flex-1 items-center gap-2 text-left transition-colors ${dailyChallenge ? 'text-[#ff1744]' : 'text-zinc-500'}`} aria-pressed={dailyChallenge}><Swords size={22} className="shrink-0" /><span className="truncate text-[13px] font-medium sm:text-[15px]">Challenge</span></button>
+          <button type="button" onClick={openTagPicker} className="flex min-w-0 flex-1 items-center gap-2 text-left text-zinc-500"><Tag size={22} className="shrink-0" /><span className="truncate text-[13px] font-medium sm:text-[15px]">{selectedTagLabels.length ? selectedTagLabels.join(', ') : 'Tags'}</span></button>
+          <button type="button" onClick={() => setDifficulty((current) => nextDifficulty(current))} className="flex min-w-0 flex-1 items-center gap-2 text-left text-zinc-500" aria-label="Alterar dificuldade"><SlidersHorizontal size={21} className="shrink-0" /><span className="truncate text-[13px] font-medium sm:text-[15px]">{difficultyLabel(difficulty)}</span></button>
+          <button type="button" onClick={openColorPicker} className="flex h-10 w-10 shrink-0 items-center justify-center text-zinc-500" aria-label="Escolher cor"><span className="relative flex h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: color }}><Palette size={15} className="text-white/90" /></span></button>
+        </div>
+
+        <div className="grid min-h-0 grid-cols-5 items-stretch gap-1 text-center">
+          <button type="button" onClick={openCategoryPicker} className="flex min-w-0 flex-col items-center justify-center gap-0.5 text-zinc-900 transition-colors active:text-[#2196f3]" aria-label={`Lista: ${category}`}><ListChecks size={25} className="text-[#2196f3]" /><span className="w-full truncate text-[11px] font-medium leading-tight sm:text-[13px]">Bucket list</span></button>
+          <label className="relative flex min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 text-zinc-900"><Clock3 size={25} className="text-[#2196f3]" /><span className="w-full truncate text-[11px] font-medium leading-tight sm:text-[13px]">{startTime ? formatTimeLabel(startTime) : 'At start'}</span><input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} aria-label="Horário de início" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" /></label>
+          <button type="button" onClick={cycleDuration} className="flex min-w-0 flex-col items-center justify-center gap-0.5 text-zinc-900 transition-colors active:text-[#2196f3]" aria-label="Alterar duração"><Timer size={25} className="text-[#2196f3]" /><span className="w-full truncate text-[11px] font-medium leading-tight sm:text-[13px]">{formatDuration(duration)}</span></button>
+          <button type="button" className="flex min-w-0 flex-col items-center justify-center gap-0.5 text-zinc-900" aria-label="Repetição: não repetir"><Repeat2 size={25} className="text-[#2196f3]" /><span className="w-full truncate text-[11px] font-medium leading-tight sm:text-[13px]">No repeat</span></button>
+          <button type="button" className="flex min-w-0 flex-col items-center justify-center gap-0.5 text-zinc-900" aria-label="Início: ao começar"><Bell size={25} className="text-[#2196f3]" /><span className="w-full truncate text-[11px] font-medium leading-tight sm:text-[13px]">At start</span></button>
+        </div>
       </div>
+    </section>
 
-      {editing && onDelete && <button onClick={() => onDelete(editing.id)} className="m-4 flex items-center gap-2 text-sm text-[#ff1744]"><Trash2 size={18} /> Excluir tarefa</button>}
-    </div>
+    {categoryOpen && <div className="fixed inset-0 z-[70] flex items-end bg-black/45" onClick={() => setCategoryOpen(false)}><section className="relative w-full bg-[#FAFAFA] px-5 pb-5 pt-4 animate-slide-up" onClick={(event) => event.stopPropagation()}><h3 className="mb-2 text-lg font-semibold text-zinc-800">Escolha uma categoria</h3>{Object.values(CATEGORIES).map((item) => <button key={item.id} type="button" onClick={() => { setCategory(item.id); setCategoryOpen(false); }} className={`flex w-full items-center justify-between border-t border-zinc-200 py-3 text-left text-[16px] ${category === item.id ? 'font-semibold text-[#2196f3]' : 'text-zinc-700'}`}><span>{item.label}</span>{category === item.id && <Check size={20} />}</button>)}</section></div>}
 
-    {tagsOpen && <div className="fixed inset-0 z-[70] flex items-end bg-black/50 sm:items-center sm:justify-center"><button className="absolute inset-0" onClick={() => setTagsOpen(false)} aria-label="Fechar seleção de tags" /><section className="relative w-full bg-white px-6 pb-6 pt-5 shadow-2xl animate-slide-up dark:bg-zinc-900 sm:max-w-md"><div className="mb-3 flex items-center gap-4"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ff1744] text-white"><Tag size={29} /></span><h3 className="text-[25px] font-bold text-[#ff1744]">Choose some tags</h3></div><div className="divide-y divide-zinc-100 dark:divide-zinc-800">{TASK_TAGS.map((tag) => { const Icon = TAG_ICONS[tag.id]; return <label key={tag.id} className="flex cursor-pointer items-center justify-between py-3 text-[18px] text-zinc-900 dark:text-white"><span className="flex items-center gap-5"><Icon size={28} style={{ color: tag.color }} />{tag.label}</span><input type="checkbox" checked={tagDraft.includes(tag.id)} onChange={() => setTagDraft((current) => current.includes(tag.id) ? current.filter((item) => item !== tag.id) : [...current, tag.id])} className="h-6 w-6 accent-[#ff1744]" /></label>; })}</div><div className="mt-5 flex justify-end gap-7"><button type="button" onClick={() => setTagsOpen(false)} className="px-2 py-2 text-[17px] font-bold text-[#ff1744]">CANCEL</button><button type="button" onClick={() => { setTags(tagDraft); setTagsOpen(false); }} className="px-2 py-2 text-[17px] font-bold text-[#ff1744]">OK</button></div></section></div>}
+    {tagsOpen && <div className="fixed inset-0 z-[70] flex items-end bg-black/45" onClick={() => setTagsOpen(false)}><section className="relative w-full bg-[#FAFAFA] px-5 pb-5 pt-4 animate-slide-up" onClick={(event) => event.stopPropagation()}><h3 className="mb-2 text-lg font-semibold text-zinc-800">Escolha as tags</h3>{TASK_TAGS.map((tag) => <label key={tag.id} className="flex items-center justify-between border-t border-zinc-200 py-2.5 text-[16px] text-zinc-700"><span>{tag.label}</span><input type="checkbox" checked={tagDraft.includes(tag.id)} onChange={() => setTagDraft((current) => current.includes(tag.id) ? current.filter((item) => item !== tag.id) : [...current, tag.id])} className="h-5 w-5 accent-[#2196f3]" /></label>)}<div className="mt-3 flex justify-end gap-5"><button type="button" onClick={() => setTagsOpen(false)} className="px-2 py-2 text-sm font-bold text-zinc-500">CANCELAR</button><button type="button" onClick={() => { setTags(tagDraft); setTagsOpen(false); }} className="px-2 py-2 text-sm font-bold text-[#2196f3]">OK</button></div></section></div>}
 
-    {colorOpen && <div className="fixed inset-0 z-[70] flex items-end bg-black/50 sm:items-center sm:justify-center"><button className="absolute inset-0" onClick={() => setColorOpen(false)} aria-label="Fechar seleção de cores" /><section className="relative w-full bg-white px-6 pb-7 pt-5 shadow-2xl animate-slide-up dark:bg-zinc-900 sm:max-w-md"><div className="mb-6 flex items-center gap-4"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ff1744] text-white"><Palette size={29} /></span><h3 className="text-[25px] font-bold text-[#ff1744]">Choose color</h3></div><div className="grid grid-cols-4 gap-4 px-3">{TASK_COLORS.map((item) => <button key={item} type="button" onClick={() => setColorDraft(item)} className="relative flex aspect-square items-center justify-center rounded-full" style={{ backgroundColor: item }} aria-label={`Escolher cor ${item}`}>{colorDraft === item && <Check size={30} className="text-white" strokeWidth={3} />}</button>)}</div><div className="mt-7 flex justify-end"><button type="button" onClick={() => setColorOpen(false)} className="px-2 py-2 text-[17px] font-bold text-[#ff1744]">CANCEL</button><button type="button" onClick={() => { setColor(colorDraft); setColorOpen(false); }} className="ml-6 px-2 py-2 text-[17px] font-bold text-[#ff1744]">OK</button></div></section></div>}
+    {colorOpen && <div className="fixed inset-0 z-[70] flex items-end bg-black/45" onClick={() => setColorOpen(false)}><section className="relative w-full bg-[#FAFAFA] px-5 pb-6 pt-4 animate-slide-up" onClick={(event) => event.stopPropagation()}><h3 className="mb-5 text-lg font-semibold text-zinc-800">Escolha uma cor</h3><div className="grid grid-cols-6 gap-3 px-1">{TASK_COLORS.map((item) => <button key={item} type="button" onClick={() => setColorDraft(item)} className="relative flex aspect-square items-center justify-center rounded-full" style={{ backgroundColor: item }} aria-label={`Escolher cor ${item}`}>{colorDraft === item && <Check size={23} className="text-white" strokeWidth={3} />}</button>)}</div><div className="mt-5 flex justify-end gap-5"><button type="button" onClick={() => setColorOpen(false)} className="px-2 py-2 text-sm font-bold text-zinc-500">CANCELAR</button><button type="button" onClick={() => { setColor(colorDraft); setColorOpen(false); }} className="px-2 py-2 text-sm font-bold text-[#2196f3]">OK</button></div></section></div>}
+
   </div>;
+}
+
+function nextDifficulty(current: Difficulty): Difficulty {
+  const currentIndex = DIFFICULTIES.findIndex((item) => item.id === current);
+  return DIFFICULTIES[(currentIndex + 1) % DIFFICULTIES.length].id;
+}
+
+function difficultyLabel(current: Difficulty): string {
+  return DIFFICULTIES.find((item) => item.id === current)?.label ?? 'Fácil';
+}
+
+function formatDuration(duration: number): string {
+  if (duration < 60) return `${duration}m`;
+  return `${duration / 60}h`;
+}
+
+function formatTimeLabel(time: string): string {
+  const [hours, minutes] = time.split(':').map(Number);
+  const period = hours >= 12 ? 'p.m.' : 'a.m.';
+  const displayHours = hours % 12 || 12;
+  return `${displayHours}:${String(minutes).padStart(2, '0')} ${period}`;
 }
