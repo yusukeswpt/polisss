@@ -1,4 +1,4 @@
-import { Accessibility, Apple, Bike, BookOpen, Briefcase, Brush, Bus, Cake, Camera, Car, Circle, Cloud, Coffee, Compass, Dumbbell, Feather, Fish, Flower2, Gamepad2, GraduationCap, Hammer, Headphones, Heart, Home, Lightbulb, Mail, Map, Music, PawPrint, Phone, Pizza, Plane, Scissors, ShoppingCart, Smile, Star, Sun, Trophy, Umbrella, Utensils, Wrench } from 'lucide-react';
+import { Accessibility, Bike, BookOpen, Briefcase, Brush, Bus, Cake, Camera, Car, Circle, Cloud, Coffee, Compass, Feather, Fish, Gamepad2, GraduationCap, Hammer, Headphones, Heart, Home, Lightbulb, Mail, Map, Music, PawPrint, Phone, Plane, Scissors, ShoppingCart, Smile, Star, Trophy, Umbrella, Utensils, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface TaskIconOption {

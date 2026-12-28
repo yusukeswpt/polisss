@@ -130,6 +130,9 @@ function App() {
   const openNew = () => { setEditing(null); setFormOpen(true); };
   const openEdit = (task: Task) => { setEditing(task); setFormOpen(true); };
   const openFocus = (task: Task) => { setSelectedTask(task); setScreen('focus'); };
+  const scheduleTask = (id: string, date: string, startTime: string) => {
+    setTasks(tasks.map((task) => task.id === id ? { ...task, date, startTime } : task));
+  };
   const openAttribute = (id: AttributeId) => { setSelectedAttribute(id); setScreen('attributes'); };
   const openHabitCalendar = (id: string) => { setSelectedHabitId(id); setScreen('habits'); };
   const updateAttributeTags = (id: AttributeId, tags: TaskTag[]) => {
@@ -138,7 +141,7 @@ function App() {
   };
 
   const saveTask = (data: Omit<Task, 'id' | 'completed'> & { id?: string }) => {
-    const tags = data.tags?.length ? data.tags : ['work'];
+    const tags: TaskTag[] = data.tags?.length ? data.tags : ['work'];
     const taskData = { ...data, tags };
     if (data.id) setTasks(tasks.map((task) => task.id === data.id ? { ...task, ...taskData, id: task.id } : task));
     else setTasks([...tasks, { ...taskData, id: crypto.randomUUID(), completed: false, focusCompleted: 0 }]);
@@ -178,7 +181,7 @@ function App() {
 
     const attributeLevels = { ...currentProfile.attributes };
     const attributeProgress = { ...currentProfile.attributeXp };
-    const tags = task.tags?.length ? task.tags : ['work'];
+    const tags: TaskTag[] = task.tags?.length ? task.tags : ['work'];
     const attributeGain = xpGain;
     ATTRIBUTE_LIST.forEach((attribute) => {
       const linkedTags = currentProfile.attributeTags[attribute.id] ?? [];
@@ -227,7 +230,7 @@ function App() {
   };
 
   const mainContent = tab === 'today'
-    ? <Today tasks={tasks} habits={habits} profile={profile} challengeIds={challengeIds} onToggleTask={toggleTask} onOpenTask={openFocus} onEditTask={openEdit} onDeleteTask={deleteTask} onDuplicateTask={duplicateTask} onOpenChallenge={() => setScreen('challenge')} onOpenPet={() => setScreen('pet')} onOpenProfile={() => setScreen('profile')} onOpenMenu={() => setMenuOpen(true)} onOpenAttribute={openAttribute} onHabitIncrement={incrementHabit} onOpenHabit={openHabitCalendar} />
+    ? <Today tasks={tasks} habits={habits} profile={profile} challengeIds={challengeIds} onToggleTask={toggleTask} onScheduleTask={scheduleTask} onOpenTask={openFocus} onEditTask={openEdit} onDeleteTask={deleteTask} onDuplicateTask={duplicateTask} onOpenChallenge={() => setScreen('challenge')} onOpenPet={() => setScreen('pet')} onOpenProfile={() => setScreen('profile')} onOpenMenu={() => setMenuOpen(true)} onOpenAttribute={openAttribute} onHabitIncrement={incrementHabit} onOpenHabit={openHabitCalendar} />
     : tab === 'day'
       ? <DayView tasks={tasks} onOpenTask={openFocus} onEditTask={openEdit} />
       : tab === 'agenda'
