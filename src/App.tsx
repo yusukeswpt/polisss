@@ -240,7 +240,7 @@ function App() {
   return <div className="min-h-dvh bg-[#f4f4f4] font-sans text-zinc-900 dark:bg-zinc-950 dark:text-white">
     <div className="mx-auto max-w-md">
       {screen === 'main' && mainContent}
-      {screen === 'bucket' && <BucketList tasks={tasks.filter((task) => !task.date)} onToggleTask={toggleTask} onOpenTask={openFocus} onEditTask={openEdit} onDeleteTask={deleteTask} onDuplicateTask={duplicateTask} onOpenMenu={() => setMenuOpen(true)} onAddTask={openNew} />}
+      {screen === 'bucket' && <BucketList tasks={tasks.filter((task) => !task.date)} onOpenTask={openFocus} onEditTask={openEdit} onDeleteTask={deleteTask} onDuplicateTask={duplicateTask} onOpenMenu={() => setMenuOpen(true)} onAddTask={openNew} />}
       {screen === 'challenge' && <DailyChallenge tasks={tasks.filter((task) => task.date === todayISO())} challengeIds={challengeIds} profile={profile} onChange={setChallengeIds} onBack={() => setScreen('main')} onToggleTask={toggleTask} />}
       {screen === 'focus' && selectedTask && <TaskFocus task={selectedTask} onBack={() => setScreen('main')} onComplete={completeWithFocus} />}
       {screen === 'attributes' && <Attributes profile={normalizeProfile(profile)} selected={selectedAttribute} onSelect={setSelectedAttribute} onUpdateTags={updateAttributeTags} onBack={() => setScreen('main')} />}
