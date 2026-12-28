@@ -1,4 +1,3 @@
-export type CategoryId = 'trabalho' | 'saude' | 'estudos' | 'lazer' | 'pessoal';
 export type Difficulty = 'facil' | 'medio' | 'dificil';
 export type AttributeId = 'strength' | 'intelligence' | 'wellBeing' | 'willpower' | 'expertise' | 'charisma';
 export type TaskTag = 'learning' | 'wellness' | 'personal' | 'work' | 'fun' | 'chores';
@@ -9,9 +8,9 @@ export interface Task {
   date: string;
   startTime: string;
   duration: number;
-  category: CategoryId;
   difficulty: Difficulty;
   color?: string;
+  icon?: string;
   tags?: TaskTag[];
   completed: boolean;
   dailyChallenge?: boolean;
@@ -55,26 +54,6 @@ export interface PlayerProfile {
   bio: string;
 }
 
-export interface CategoryStyle {
-  id: CategoryId;
-  label: string;
-  block: string;
-  blockText: string;
-  border: string;
-  dot: string;
-  chip: string;
-  soft: string;
-}
-
-export const CATEGORIES: Record<CategoryId, CategoryStyle> = {
-  trabalho: { id: 'trabalho', label: 'Trabalho', block: 'bg-blue-500', blockText: 'text-white', border: 'border-blue-500', dot: 'bg-blue-500', chip: 'text-blue-600 dark:text-blue-300', soft: 'bg-blue-500/10' },
-  saude: { id: 'saude', label: 'Saúde', block: 'bg-emerald-500', blockText: 'text-white', border: 'border-emerald-500', dot: 'bg-emerald-500', chip: 'text-emerald-600 dark:text-emerald-300', soft: 'bg-emerald-500/10' },
-  estudos: { id: 'estudos', label: 'Estudos', block: 'bg-amber-500', blockText: 'text-white', border: 'border-amber-500', dot: 'bg-amber-500', chip: 'text-amber-600 dark:text-amber-300', soft: 'bg-amber-500/10' },
-  lazer: { id: 'lazer', label: 'Lazer', block: 'bg-rose-500', blockText: 'text-white', border: 'border-rose-500', dot: 'bg-rose-500', chip: 'text-rose-600 dark:text-rose-300', soft: 'bg-rose-500/10' },
-  pessoal: { id: 'pessoal', label: 'Pessoal', block: 'bg-cyan-500', blockText: 'text-white', border: 'border-cyan-500', dot: 'bg-cyan-500', chip: 'text-cyan-600 dark:text-cyan-300', soft: 'bg-cyan-500/10' },
-};
-
-export const CATEGORY_LIST = Object.values(CATEGORIES);
 export const DIFFICULTIES: { id: Difficulty; label: string }[] = [
   { id: 'facil', label: 'Fácil' },
   { id: 'medio', label: 'Médio' },

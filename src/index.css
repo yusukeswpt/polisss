@@ -22,6 +22,12 @@ body {
   line-height: 1.45;
 }
 
+html.dark,
+html.dark body {
+  background: #09090b;
+  color: #f4f4f5;
+}
+
 button,
 input,
 select,

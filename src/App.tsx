@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import Today from '@/components/Today';
+import BucketList from '@/components/BucketList';
 import Pet from '@/components/Pet';
 import Profile from '@/components/Profile';
 import Habits from '@/components/Habits';
@@ -16,10 +17,10 @@ import { supabase } from '@/lib/supabase';
 import { ATTRIBUTE_LIST, DEFAULT_ATTRIBUTE_TAGS, DEFAULT_PROFILE, type AttributeId, type Habit, type HabitInput, type PlayerProfile, type Task, type TaskTag } from '@/types';
 import { todayISO } from '@/lib/date';
 
-type Screen = 'main' | 'challenge' | 'focus' | 'attributes' | 'pet' | 'habits' | 'profile';
+type Screen = 'main' | 'bucket' | 'challenge' | 'focus' | 'attributes' | 'pet' | 'habits' | 'profile';
 type CloudState = { tasks: Task[]; habits: Habit[]; profile: PlayerProfile; challengeIds: string[]; dark: boolean };
 
-const CATEGORY_TAG: Record<Task['category'], TaskTag> = {
+const LEGACY_CATEGORY_TAG: Record<string, TaskTag> = {
   trabalho: 'work',
   saude: 'wellness',
   estudos: 'learning',
@@ -29,6 +30,20 @@ const CATEGORY_TAG: Record<Task['category'], TaskTag> = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+function isTaskTag(value: unknown): value is TaskTag {
+  return value === 'learning' || value === 'wellness' || value === 'personal' || value === 'work' || value === 'fun' || value === 'chores';
+}
+
+function normalizeTasks(value: unknown): Task[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((candidate) => {
+    const legacyTag = typeof candidate.category === 'string' ? LEGACY_CATEGORY_TAG[candidate.category] : undefined;
+    const storedTags = Array.isArray(candidate.tags) ? candidate.tags.filter(isTaskTag) : [];
+    const tags = legacyTag ? [legacyTag, ...storedTags] : storedTags;
+    return { ...candidate, date: typeof candidate.date === 'string' ? candidate.date : '', tags: Array.from(new Set(tags.length ? tags : ['work'])) } as Task;
+  });
 }
 
 function normalizeProfile(value: unknown): PlayerProfile {
@@ -78,6 +93,11 @@ function App() {
   }, [profile, setProfile]);
 
   useEffect(() => {
+    const normalizedTasks = normalizeTasks(tasks);
+    if (JSON.stringify(normalizedTasks) !== JSON.stringify(tasks)) setTasks(normalizedTasks);
+  }, [tasks, setTasks]);
+
+  useEffect(() => {
     const client = supabase;
     if (!client) {
       setCloudReady(true);
@@ -88,7 +108,7 @@ function App() {
       const { data, error } = await client.from('mypoli_app_state').select('payload').eq('id', 'default').maybeSingle();
       if (active && !error && data?.payload && isRecord(data.payload)) {
         const payload = data.payload;
-        if (Array.isArray(payload.tasks)) setTasks(payload.tasks as Task[]);
+        if (Array.isArray(payload.tasks)) setTasks(normalizeTasks(payload.tasks));
         if (Array.isArray(payload.habits)) setHabits(payload.habits as Habit[]);
         if (Array.isArray(payload.challengeIds)) setChallengeIds(payload.challengeIds as string[]);
         if (typeof payload.dark === 'boolean') setDark(payload.dark);
@@ -118,7 +138,7 @@ function App() {
   };
 
   const saveTask = (data: Omit<Task, 'id' | 'completed'> & { id?: string }) => {
-    const tags = data.tags ?? [CATEGORY_TAG[data.category]];
+    const tags = data.tags?.length ? data.tags : ['work'];
     const taskData = { ...data, tags };
     if (data.id) setTasks(tasks.map((task) => task.id === data.id ? { ...task, ...taskData, id: task.id } : task));
     else setTasks([...tasks, { ...taskData, id: crypto.randomUUID(), completed: false, focusCompleted: 0 }]);
@@ -158,7 +178,7 @@ function App() {
 
     const attributeLevels = { ...currentProfile.attributes };
     const attributeProgress = { ...currentProfile.attributeXp };
-    const tags = task.tags === undefined ? [CATEGORY_TAG[task.category]] : task.tags;
+    const tags = task.tags?.length ? task.tags : ['work'];
     const attributeGain = xpGain;
     ATTRIBUTE_LIST.forEach((attribute) => {
       const linkedTags = currentProfile.attributeTags[attribute.id] ?? [];
@@ -217,6 +237,7 @@ function App() {
   return <div className="min-h-dvh bg-[#f4f4f4] font-sans text-zinc-900 dark:bg-zinc-950 dark:text-white">
     <div className="mx-auto max-w-md">
       {screen === 'main' && mainContent}
+      {screen === 'bucket' && <BucketList tasks={tasks.filter((task) => !task.date)} onToggleTask={toggleTask} onOpenTask={openFocus} onEditTask={openEdit} onDeleteTask={deleteTask} onDuplicateTask={duplicateTask} onOpenMenu={() => setMenuOpen(true)} onAddTask={openNew} />}
       {screen === 'challenge' && <DailyChallenge tasks={tasks.filter((task) => task.date === todayISO())} challengeIds={challengeIds} profile={profile} onChange={setChallengeIds} onBack={() => setScreen('main')} onToggleTask={toggleTask} />}
       {screen === 'focus' && selectedTask && <TaskFocus task={selectedTask} onBack={() => setScreen('main')} onComplete={completeWithFocus} />}
       {screen === 'attributes' && <Attributes profile={normalizeProfile(profile)} selected={selectedAttribute} onSelect={setSelectedAttribute} onUpdateTags={updateAttributeTags} onBack={() => setScreen('main')} />}
@@ -226,8 +247,8 @@ function App() {
     </div>
 
     {screen === 'main' && <><button onClick={openNew} className="fixed bottom-[76px] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#ff1744] text-white material-shadow transition-all active:scale-90 sm:right-[calc(50%-208px)]" aria-label="Adicionar tarefa"><Plus size={29} /></button><BottomNav active={tab} onChange={setTab} /></>}
-    {screen === 'main' && <SideMenu open={menuOpen} dark={dark} profile={profile} activeTab={tab} onClose={() => setMenuOpen(false)} onSelectTab={(nextTab) => { setTab(nextTab); setScreen('main'); }} onOpenHabits={() => setScreen('habits')} onOpenProfile={() => setScreen('profile')} onOpenChallenge={() => setScreen('challenge')} onOpenAttributes={() => setScreen('attributes')} onOpenPet={() => setScreen('pet')} onToggleDark={() => setDark((current) => !current)} />}
-    <TaskForm open={formOpen} editing={editing} defaultDate={todayISO()} onClose={() => setFormOpen(false)} onSave={saveTask} onDelete={deleteTask} />
+    {(screen === 'main' || screen === 'bucket') && <SideMenu open={menuOpen} dark={dark} profile={profile} activeTab={tab} bucketActive={screen === 'bucket'} onClose={() => setMenuOpen(false)} onSelectTab={(nextTab) => { setTab(nextTab); setScreen('main'); }} onOpenBucketList={() => setScreen('bucket')} onOpenHabits={() => setScreen('habits')} onOpenProfile={() => setScreen('profile')} onOpenChallenge={() => setScreen('challenge')} onOpenAttributes={() => setScreen('attributes')} onOpenPet={() => setScreen('pet')} onToggleDark={() => setDark((current) => !current)} />}
+    <TaskForm open={formOpen} editing={editing} defaultDate={screen === 'bucket' ? '' : todayISO()} onClose={() => setFormOpen(false)} onSave={saveTask} onDelete={deleteTask} />
   </div>;
 }
 
